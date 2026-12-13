@@ -32,7 +32,7 @@ class StringModel:
         self.D = diags([np.ones(self.N-2), -2*np.ones(self.N-1),
                         np.ones(self.N-2)], [-1,0,1], format='csr')/self.dx**2
         self.K = (-self.T*self.D + self.D@diags(self.B)@self.D).tocsr()
-        # Rayleigh bound: ||-D|| <= 4/dx^2 and ||D B D|| <= max(B)||D||^2.
+        # Absolute row sums bound eigenvalues: each D contributes <= 4/dx^2.
         self.omega_bound = np.sqrt((4*self.T/self.dx**2 +
                                    16*np.max(self.B)/self.dx**4)/self.mu)
 

@@ -85,9 +85,14 @@ display(Image(filename="report/figures/uniform_stiffness.png"))
 display(Image(filename="report/figures/localized_stiffness.png"))
 for row in grid_results: print(row)'''),
 md('''## Reinforced-string transient, spectrum, and energy
-The time integrator advances the full spatial system. Projection on numerical
-eigenvectors separates the first eight oscillations; interpolated upward zero
-crossings estimate their frequencies. The FFT is a visualization: its approximately
+The time integrator advances the full spatial system. A change of basis separates
+the first eight oscillations: for orthonormal eigenvectors satisfying
+`K @ q_n = mu * omega_n**2 * q_n`, the coefficient is `a_n = q_n.T @ u`
+and satisfies `a_n'' = -omega_n**2 * a_n`. Straight-line interpolation between
+successive samples estimates the times of upward zero crossings; the reciprocal
+of their mean time separation estimates the frequency.
+The direct FFT of equally spaced sensor samples, after removing their mean,
+is a visualization: its approximately
 12.5 Hz bin spacing cannot resolve the small low-mode shifts.
 The algebraic modal calculation is a diagnostic, not a library time integrator.'''),
 code('''transient_results = transient()

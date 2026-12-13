@@ -84,12 +84,15 @@ The bending transient therefore starts from a rounded version,
  \label{eq:pluck}
 \end{equation}
 These are the exact Fourier coefficients of the parent triangle, truncated at
-16 modes. The actual peak differs slightly from $h$. This smooth initial condition
+16 modes: orthogonality of the sines gives
+$a_n=(2/L)\int_0^L u_{\rm triangle}(x)\sin(n\pi x/L)\,dx$, and integrating
+the two linear pieces gives Eq.~\eqref{eq:pluck}.
+The actual peak differs slightly from $h$. This smooth initial condition
 has finite bending energy and satisfies both pinned conditions. Frequency shifts
 do not depend on the pluck amplitude in this linear model.
 
 \section{Method, accuracy, stability, and algorithm}
-Following Lecture 20 [3], first discretize space, leaving continuous functions
+First discretize space, leaving continuous functions
 $u_j(t)$ at $x_j=j\Delta x$, $\Delta x=L/N$. Differentiating the quadratic
 Lagrange interpolant through $x_{j-1},x_j,x_{j+1}$ twice gives
 \begin{equation}
@@ -130,15 +133,26 @@ Write $y=(u,v)$ and $F(t,y)=(v,-Ku/\mu+q/\mu)$. Classical RK4 is
  y^{k+1}&=y^k+\tfrac{\Delta t}{6}(k_1+2k_2+2k_3+k_4).
 \end{align}
 Its local error is $O(\Delta t^5)$ and fixed-grid global time error is
-$O(\Delta t^4)$. As in Lectures 12 and 21 [3], stability follows by applying
+$O(\Delta t^4)$. Stability follows by applying
 the stability polynomial $R(z)=1+z+z^2/2+z^3/6+z^4/24$ to each eigenmode.
-Because $K$ is positive definite, the first-order system has eigenvalues
+For any nonzero interior vector $z$, with $z_0=z_N=0$,
+\begin{equation}
+ z^TKz=\frac{T}{\Delta x^2}\sum_{j=0}^{N-1}(z_{j+1}-z_j)^2
+       +\sum_{j=1}^{N-1}B_j[(Dz)_j]^2>0.
+\end{equation}
+Thus $K$ is symmetric with positive eigenvalues. Inserting a displacement
+proportional to $q\exp(\lambda t)$ into $\ddot u=-Ku/\mu$ gives
+$\lambda^2q=-Kq/\mu$, so the first-order system has eigenvalues
 $\pm i\omega_j$, where $\omega_j^2=\lambda_j(K)/\mu$.
 \begin{equation}
  |R(i\eta)|^2=1-\eta^6/72+\eta^8/576\leq1
  \quad\Longleftrightarrow\quad |\eta|\leq2\sqrt{2}.
 \end{equation}
-Using $\|-D\|_2\leq4/\Delta x^2$ gives the sufficient bound
+An eigenvalue is bounded in magnitude by the largest absolute row sum of its
+matrix. To see this, choose an entry $z_j$ of an eigenvector with largest magnitude:
+$|\lambda||z_j|=|\sum_i A_{ji}z_i|\leq\sum_i|A_{ji}||z_j|$.
+Each row of $D$ has absolute sum at most $4/\Delta x^2$. Applying this bound
+twice in $D\,\mathrm{diag}(B)D$ gives the sufficient bound
 \begin{equation}
  \Omega^2=\frac{4T/\Delta x^2+16\max_j B_j/\Delta x^4}{\mu},\qquad
  \Delta t\leq\frac{2\sqrt2}{\Omega}.
@@ -227,7 +241,10 @@ Uniform cases are additionally checked against Eq.~\eqref{eq:exact}.
 
 The localized transient uses $\Delta t=4.2028\times10^{-6}$ s and 19,035 steps
 over 0.08 s. Halving the step changes the first-eight modal histories by
-$1.40\times10^{-6}$ in relative Frobenius norm. The maximum relative energy
+$1.40\times10^{-6}$, measured as
+$\sqrt{\sum_{k,n}(a_{n,\mathrm{fine}}^k-a_{n,\mathrm{coarse}}^k)^2/
+\sum_{k,n}(a_{n,\mathrm{fine}}^k)^2}$ at matching sample times,
+where $a_n$ is a mode's displacement coefficient. The maximum relative energy
 change is $7.99\times10^{-6}$; this is a discretization effect in an undamped model.
 
 \section{Results and interpretation}
@@ -263,21 +280,20 @@ are close to 0.29\% for all three plotted locations. A patch of finite width sam
 multiple curvature lobes at higher modes, reducing location sensitivity here.
 These specific trends are limited to the tested width and modes.
 
-The mechanism follows from bending strain energy. To first order in a small
-stiffness perturbation, an unperturbed mode $\phi_n$ gives
+The bending contribution to the discrete energy can be written directly as
 \begin{equation}
- \delta\omega_n^2\simeq
- \frac{\int_0^L \delta B(x)\,[\phi_n''(x)]^2\,dx}
- {\mu\int_0^L \phi_n(x)^2\,dx}.
+ \frac{\Delta x}{2}u^TD\,\mathrm{diag}(B)Du
+ =\frac{\Delta x}{2}\sum_j B_j[(Du)_j]^2.
 \end{equation}
-For uniform-string sine modes, curvature is zero at their displacement nodes.
-The center is an antinode of mode 1 and a node of mode 2, explaining the
-opposite location preferences. This perturbation argument explains the trend;
-the finite $\alpha=7$ values come from the numerical operator, not that approximation.
-Nonnegative stiffness additions cannot lower any ordered frequency: their discrete
-stiffness increment $D\,\mathrm{diag}(\delta B)D$ is positive semidefinite.
-The sweep confirms this, and mirrored patch locations give the same spectrum
-to numerical precision by reflection symmetry.
+Thus stiffness is weighted by squared curvature for a given displacement shape.
+For the uniform-string shape $\sin(n\pi x/L)$, taking two derivatives gives
+$-(n\pi/L)^2\sin(n\pi x/L)$. Its curvature is zero at its displacement nodes.
+The center has maximum curvature magnitude for mode 1 and zero curvature for
+mode 2, which helps explain their different responses to a centered patch.
+The patch changes the mode shapes too, so all reported shifts come from solving
+the numerical eigenvalue problem. In the tested sweep, adding stiffness raises
+the computed frequencies. Mirrored patch locations give the same spectrum to
+numerical precision, as expected by reflecting the coordinate $x$ to $L-x$.
 
 \subsection{Time-domain response and frequency extraction}
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{figures/transient.pdf}
@@ -285,19 +301,31 @@ to numerical precision by reflection symmetry.
 $\xi=0.35$. The sensor is the grid node nearest $0.37L$. Energy drift remains small.}
 \end{figure}
 \begin{figure}[H]\centering\includegraphics[width=.85\linewidth]{figures/spectrum.pdf}
-\caption{Hann-window FFT of the same sensor trace. Vertical lines are the first
+\caption{Direct FFT of the same sensor trace after removing its mean. Vertical lines are the first
 eight numerical eigenfrequencies. Spectral amplitudes depend on initial excitation
 and sensor location; weak peaks do not imply absent eigenmodes.}\end{figure}
 The 0.08-s record has bin spacing approximately 12.5 Hz, which is inadequate
 to resolve sub-Hz changes in low modes. We therefore do not use raw FFT-bin maxima
-to quantify the small shifts. Instead, project each computed displacement onto
-the first eight numerically computed eigenvectors, locate successive upward zero
-crossings using linear interpolation, and estimate $f=1/\langle\Delta t_{\rm crossing}\rangle$.
+to quantify the small shifts. Instead, use a change of basis to separate the
+oscillations. For $Kq_n=\mu\omega_n^2q_n$, choose eigenvectors normalized so
+$q_n^Tq_m$ is 1 when $n=m$ and 0 otherwise. Writing $u=\sum_n a_nq_n$ in
+Eq.~\eqref{eq:mol} gives $\ddot a_n=-\omega_n^2a_n$ and $a_n=q_n^Tu$.
+Only the first eight coefficients are recorded; the full grid solution is still
+advanced by RK4. For each recorded $a_n$, locate successive upward zero
+crossings using linear interpolation. If a crossing lies between samples $s_k<0$
+and $s_{k+1}\geq0$, its interpolated time is
+$\tau=t_k-s_k\Delta t/(s_{k+1}-s_k)$. Then estimate
+$f=1/\langle\tau_{\ell+1}-\tau_\ell\rangle$.
 This uses the marched solution and makes no use of Eq.~\eqref{eq:exact} for the
 variable-coefficient case. Its largest relative difference from the independent
 algebraic eigenfrequency is $1.17\times10^{-7}$. Agreement verifies the transient
 march at the selected step; it does not independently validate the continuum PDE,
 which is why the manufactured test is also necessary.
+For $M$ sensor samples $s_k$, the displayed FFT computes
+$\widehat s_j=\sum_{k=0}^{M-1}(s_k-\bar s)\exp(-2\pi i jk/M)$ at
+$f_j=j/(M\Delta t)$ and plots its magnitude divided by its maximum.
+The finite record does not generally contain an integer number of oscillations,
+so its periodic extension has an endpoint mismatch and spreads peaks across bins.
 \input{transient_table.tex}
 
 \section{Conclusions and limitations}
@@ -349,8 +377,5 @@ solver and study functions so that implementation and report do not diverge.
 6 pages, local project input; no author or date specified.
 \bibitem{assignment} AE 370, \emph{Project 2: A numerical method for an initial boundary
 value problem}, Fall 2026, 3 pages, supplied assignment statement.
-\bibitem{lectures} A. Goza, AE 370 lecture slides, Lectures 12 (absolute stability),
-20 (finite differences for IBVPs), and 21 (time stepping), Fall 2026.
-Local Lecture 20 and 21 slides were consulted for notation and method structure.
 \end{thebibliography}
 \end{document}

@@ -129,16 +129,17 @@ def transient():
     fig,ax=plt.subplots(1,2,figsize=(9,3.4))
     ax[0].plot(t,history[:,-2]*1000);ax[0].set_xlim(0,.012);ax[0].set_xlabel('Time (s)');ax[0].set_ylabel('Sensor displacement (mm)')
     ax[1].plot(t,energy/energy[0]-1);ax[1].set_xlabel('Time (s)');ax[1].set_ylabel('Relative discrete energy change');save('transient')
-    signal=history[:,-2];window=np.hanning(len(t))
-    spectrum=abs(np.fft.rfft((signal-signal.mean())*window));freqs=np.fft.rfftfreq(len(t),t[1])
+    # Direct FFT of equally spaced sensor samples, with the mean removed.
+    signal=history[:,-2]
+    spectrum=abs(np.fft.rfft(signal-signal.mean()));freqs=np.fft.rfftfreq(len(t),t[1])
     plt.figure()
     plt.plot(freqs,spectrum/spectrum.max())
     for f in freq:plt.axvline(f,color='gray',alpha=.4,lw=.8)
-    plt.xlim(0,1.1*freq[-1]);plt.xlabel('Frequency (Hz)');plt.ylabel('Normalized Hann-window spectrum');save('spectrum')
+    plt.xlim(0,1.1*freq[-1]);plt.xlabel('Frequency (Hz)');plt.ylabel('Normalized FFT amplitude');save('spectrum')
     # Accuracy of time-marched low modes at half dt, independently of grid.
     t2,h2,_=integrate(m,u,v,.08,(t[1]-t[0])/2,observe=lambda y:Q.T@y[0])
     drift=np.max(np.abs(energy/energy[0]-1))
-    low_difference=np.linalg.norm(h2[::2]-history[:,:8])/np.linalg.norm(h2[::2])
+    low_difference=np.sqrt(np.sum((h2[::2]-history[:,:8])**2)/np.sum(h2[::2]**2))
     summary=dict(N=m.N,dt=t[1],steps=len(t)-1,energy_max_relative_change=drift,
                  low_mode_history_halved_dt_difference=low_difference,
                  max_frequency_relative_difference=max(r['relative_difference'] for r in rows))
