@@ -1,13 +1,10 @@
 # AE 370 Group Project 2
 
 Finite-difference method of lines and hand-written classical RK4 for pinned,
-tensioned strings with uniform or localized bending stiffness. This project uses
-only the two PDFs in this directory and the original `370groupproject.ipynb`.
+tensioned strings with uniform or localized bending stiffness.
 
 **Report:** [compiled PDF](report/main.pdf) and [LaTeX source](report/main.tex).
-**Before submission:** replace the report's team-information notice with actual
-member names, technical roles, and contribution percentages totaling 100%.
-The report includes the required AI acknowledgment.
+
 
 ## Reproduce
 
