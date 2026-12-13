@@ -13,8 +13,6 @@ The original notebook is preserved in the initial Git commit `2f523d8`.
 The unnumbered group project is not used.
 
 The report source is `report/main.tex` and its compiled output is `report/main.pdf`.
-**Before submission:** supply the actual group names, roles, and contribution percentages.
-AI assistance is described in the report's acknowledgments.
 
 ## Questions and model
 How do bending stiffness, mode number, effective length, and reinforcement location
