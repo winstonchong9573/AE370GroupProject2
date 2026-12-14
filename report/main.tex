@@ -4,11 +4,14 @@
 \hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue}
 \setlength{\parskip}{5pt}
 \setlength{\parindent}{0pt}
-\title{Bending stiffness and localized reinforcement in a tensioned string\\\large AE 370 Group Project 2}
-\author{Group authors and contribution statement awaiting team information}
+
+\title{Bending Stiffness and Localized Reinforcement in a Tensioned String}
+\author{Winston Chong \\ Akon Qiu \\ LiChen Liao \\ Daniel Nunez}
 \date{December 13, 2026}
+
 \begin{document}
 \maketitle
+
 \begin{abstract}
 How strongly does bending stiffness shift the first eight vibration frequencies,
 and does the position of a localized stiff region matter? We extend the supplied
@@ -41,13 +44,13 @@ For $0<x<L$ and $t>0$,
  \label{eq:pde}
 \end{equation}
 The physical studies have $q=0$; a known forcing is used only for verification.
-For variable stiffness the bending term is a derivative of the bending moment;
+For variable stiffness, the bending term is a derivative of the bending moment;
 replacing it by $-B(x)u_{xxxx}$ would omit $-2B'u_{xxx}-B''u_{xx}$.
 Pinned supports impose four conditions,
 \begin{equation}
  u(0,t)=u(L,t)=0,\qquad B u_{xx}(0,t)=B u_{xx}(L,t)=0.
 \end{equation}
-For positive $B$ the moment conditions are equivalent to $u_{xx}=0$ at both ends.
+For positive $B$, the moment conditions are equivalent to $u_{xx}=0$ at both ends.
 At $B=0$ only the displacement conditions are needed.
 
 \begin{table}[H]\centering
@@ -57,7 +60,7 @@ Quantity & Value or range & Meaning\\\midrule
 $T$ & $70$ N & Constant tension\\
 $\mu$ & $5\times10^{-4}$ kg/m & Constant mass per length\\
 $L$ & $0.65\,2^{-k/12}$ m, $k=0,5,12$ & Effective vibrating length\\
-$B_0$ & $0,5\times10^{-5},2\times10^{-4},8\times10^{-4}$ N m$^2$ & Uniform study\\
+$B_0$ & $0, 5\times10^{-5}, 2\times10^{-4}, 8\times10^{-4}$ N m$^2$ & Uniform study\\
 $\alpha$ & $0,1,3,7$ & Local excess stiffness multiplier\\
 $\xi$ & $0.2,0.35,0.5,0.65,0.8$ & Patch center divided by length\\
 $\sigma$ & $0.08$ & Patch width divided by length\\
@@ -92,7 +95,7 @@ has finite bending energy and satisfies both pinned conditions. Frequency shifts
 do not depend on the pluck amplitude in this linear model.
 
 \section{Method, accuracy, stability, and algorithm}
-First discretize space, leaving continuous functions
+First, discretize space, leaving continuous functions
 $u_j(t)$ at $x_j=j\Delta x$, $\Delta x=L/N$. Differentiating the quadratic
 Lagrange interpolant through $x_{j-1},x_j,x_{j+1}$ twice gives
 \begin{equation}
