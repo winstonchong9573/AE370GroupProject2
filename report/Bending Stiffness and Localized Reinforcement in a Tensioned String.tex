@@ -1,41 +1,63 @@
-\documentclass[11pt]{article}
-\usepackage[margin=0.85in]{geometry}
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,float,hyperref}
-\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue}
-\setlength{\parskip}{5pt}
-\setlength{\parindent}{0pt}
+\usepackage{newtxtext,newtxmath}
+\usepackage{caption}
+
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue,citecolor=black}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{1.2em}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}.}
+\renewcommand{\theequation}{\arabic{equation}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\thetable}{\arabic{table}}
+\captionsetup{font=small,labelfont=bf}
 
 \title{Bending Stiffness and Localized Reinforcement in a Tensioned String}
-\author{Winston Chong \\ Akon Qiu \\ LiChen Liao \\ Daniel Nunez}
+
+\author{Winston Chong, Akon Qiu, LiChen Liao, Daniel Nunez}
+
 \date{December 13, 2026}
 
 \begin{document}
+
 \maketitle
 
 \begin{abstract}
 How strongly does bending stiffness shift the first eight vibration frequencies,
-and does the position of a localized stiff region matter? We extend the supplied
-guitar-string plan to a spatially varying bending stiffness, a simplified analogue
-of a locally reinforced tensioned cable. Centered finite differences and a
-hand-written fourth-order Runge--Kutta method solve the resulting initial boundary
-value problem. Independent manufactured-solution and exact modal tests demonstrate
-second-order spatial and fourth-order temporal convergence. Bending produces larger
-relative shifts at high modes and short lengths. A centered stiff region affects
-the first and second modes differently from an off-center region; stiffness alone
-does not determine the modal response. These are predictions of an idealized
-linear model, not validated guitar or flight-hardware measurements.
+and does the position of a localized stiff region matter? We extend the supplied guitar-string plan to a spatially varying bending stiffness, a simplified analogue of a locally reinforced tensioned cable. Centered finite differences and a hand-written fourth-order Runge--Kutta method solve the resulting initial boundary value problem. Independent manufactured-solution and exact modal tests demonstrate second-order spatial and fourth-order temporal convergence. Bending produces larger relative shifts at high modes and short lengths. A centered stiff region affects the first and second modes differently from an off-center region; stiffness alone does not determine the modal response. These are predictions of an idealized linear model, not validated guitar or flight-hardware measurements.
 \end{abstract}
 
-\section{Premise and initial boundary value problem}
-The supplied project plan proposes comparing ideal and stiff guitar strings [1].
-We preserve its tension, density, length, fret law, pinned ends, and RK4 approach.
-Uniform coefficients admit exact modal frequencies, so that question alone would
-not meet the assignment's requirement for an investigation needing numerical
-solution [2]. We therefore also ask how the location and strength of a smooth
-stiff region change the spectrum and the response after release. A tensioned
-slender member with local reinforcement provides the aerospace connection: the
-model isolates the competition between tension and bending in a cable-like
-component. It does not include the geometry, joints, or loads of a specific vehicle.
+\section{Nomenclature}
+\begin{tabular}{@{}ll@{}}
+$B(x)=EI(x)$ & bending stiffness, N\,m$^2$\\
+$D$ & centered second-difference matrix\\
+$E$ & Young's modulus, Pa\\
+$h$ & initial pluck height, m\\
+$I$ & area moment of inertia, m$^4$\\
+$K$ & semi-discrete stiffness matrix\\
+$L$ & effective vibrating length, m\\
+$N$ & number of spatial intervals\\
+$p$ & relative pluck position\\
+$q(x,t)$ & distributed transverse forcing, N/m\\
+$T$ & string tension, N\\
+$u(x,t)$ & transverse displacement, m\\
+$v$ & transverse velocity, m/s\\
+$x,t$ & position, m; time, s\\
+$\Delta x,\Delta t$ & spatial and temporal steps\\
+$\mu$ & mass per unit length, kg/m\\
+$\xi,\sigma$ & normalized patch center and width\\
+$\omega_n$ & angular natural frequency of mode $n$, rad/s
+\end{tabular}
+
+\section{Introduction and Initial Boundary Value Problem}
+
+Tensioned structural components are used in aerospace applications such as control cables and deployable structures. Their natural frequencies are important because excitation near these frequencies can cause unwanted vibrations. An ideal string model accounts for tension and mass per unit length but neglects bending stiffness. In practice, bending stiffness and localized reinforcement can affect the vibration characteristics of these components.
+
+This project builds upon the classical guitar-string model by incorporating uniform and spatially varying bending stiffness [1]. While the uniform-stiffness case can be solved analytically, spatial variations in stiffness introduce coupling between vibration modes, requiring a numerical approach.
+
+The goal of this project is to determine how bending stiffness and effective vibrating length affect the first eight natural frequencies. We also investigate how the location of localized reinforcement affects different vibration modes and how these changes relate to modal curvature. The stability of the numerical method is examined through eigenvalue analysis, while its accuracy is evaluated through spatial and temporal convergence studies.
 
 Let $u(x,t)$ be transverse displacement and $B(x)=EI(x)$ bending stiffness.
 For $0<x<L$ and $t>0$,
@@ -94,7 +116,7 @@ The actual peak differs slightly from $h$. This smooth initial condition
 has finite bending energy and satisfies both pinned conditions. Frequency shifts
 do not depend on the pluck amplitude in this linear model.
 
-\section{Method, accuracy, stability, and algorithm}
+\section{Numerical Method}
 First, discretize space, leaving continuous functions
 $u_j(t)$ at $x_j=j\Delta x$, $\Delta x=L/N$. Differentiating the quadratic
 Lagrange interpolant through $x_{j-1},x_j,x_{j+1}$ twice gives
@@ -170,13 +192,17 @@ $O(N)$ per stage, and a fixed-duration simulation costs $O(N^3)$ in that regime.
 The observed solution error is expected to combine $O(\Delta x^2)$ and
 $O(\Delta t^4)$ for smooth solutions over a fixed duration under stable refinement.
 
-\textbf{Algorithm.} (1) Choose parameters and form $D,B,K$.
-(2) Sample initial interior $u,v$ and compute the stability bound.
-(3) Choose an integer number of steps and apply the four explicit RK4 stages at
-each step. (4) Record sensor displacement, selected modal projections, and energy.
-(5) Restore zero endpoint values when plotting a spatial profile.
-No external time integrator or method-of-lines package advances the solution.
-Symmetric algebraic eigensolves are used only for modal diagnostics and sweeps.
+\textbf{Algorithm.} The simulation proceeds as follows:
+
+\begin{enumerate}
+    \item Select the model parameters and construct the matrices $D$, $B$, and $K$.
+    \item Initialize the interior displacement and velocity fields, then determine the time-step stability bound.
+    \item Select an integer number of time steps and advance the solution using the four stages of the explicit fourth-order Runge--Kutta (RK4) method.
+    \item Record the sensor displacement, selected modal projections, and system energy throughout the simulation.
+    \item Enforce the zero-displacement endpoint conditions when reconstructing spatial profiles.
+\end{enumerate}
+
+The Method of Lines and RK4 are implemented directly in the code without relying on external numerical integration packages. Symmetric matrix eigensolvers are used separately to calculate natural frequencies and vibration modes for modal analysis and parameter studies.
 
 The unforced semi-discrete energy
 \begin{equation}
@@ -185,7 +211,7 @@ The unforced semi-discrete energy
 is conserved by the ODE because $\dot E_h=\Delta x(v^T(-Ku)+v^TKu)=0$.
 RK4 does not conserve it exactly; measuring drift provides a useful additional check.
 
-\section{Implementation verification and simulation resolution}
+\section{Implementation Verification and Resolution}
 \subsection{Independent checks of the equations}
 For uniform coefficients, sine separation gives the exact continuum frequencies
 \begin{equation}
@@ -209,10 +235,47 @@ This analytic forcing follows directly from the PDE, including both derivatives
 of $B$, and the exact solution satisfies the pinned conditions. Starting from
 $u_*(x,0)$ and zero velocity, integrate to $0.0023$ s with 45\% of the stability
 bound. The reported error is $\sqrt{\Delta x\sum_j(u_j-u_*(x_j,t_f))^2}/H$.
-\input{verification_tables.tex}
+
+\begin{table}[H]
+\caption{Manufactured-solution Spatial Refinement}
+\centering
+\begin{tabular}{cllc}
+\hline
+$N$ & $\Delta t\ (s)$ & Scaled Error & Order \\
+\hline
+20 & $5.349\ \times\ 10^{-5}$ & $5.3089\ \times\ 10^{-3}$ & --\\
+
+40 & $2.584\ \times\ 10^{-5}$ & $1.2771\ \times\ 10^{-3}$ & 2.055\\
+
+80 & $1.117\ \times\ 10^{-5}$ & $3.1624\ \times\ 10^{-4}$ & 2.014\\
+
+160 & $3.938\ \times\ 10^{-6}$ & $7.8879\ \times\ 10^{-5}$ & 2.003\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Fixed-grid RK4 Temporal Refinement}
+\centering
+\begin{tabular}{lclc}
+\hline
+$\Delta t\ (s)$ & Steps & State Error & Order \\
+\hline
+$8.600\ \times\ 10^{-5}$ & 50 & $3.8209\ \times\ 10^{-1}$ & --\\
+
+$4.300\ \times\ 10^{-5}$ & 100 & $4.5786\ \times\ 10^{-2}$ & 3.061\\
+
+$2.150\ \times\ 10^{-5}$ & 200 & $2.9483\ \times\ 10^{-3}$ & 3.957\\
+
+$1.077\ \times\ 10^{-5}$ & 399 & $1.8644\ \times\ 10^{-4}$ & 3.998\\
+\hline
+\end{tabular}
+\end{table}
+
 The spatial orders approach 2; the finest scaled error is $7.89\times10^{-5}$.
 
 \subsection{Separate temporal error}
+
 To avoid hiding fourth-order time error beneath spatial error, hold $N=24$
 and compare RK4 with the \emph{exact solution of the semi-discrete ODE}.
 Initialize sine modes $n=3,9$ with amplitudes 0.002 and 0.001 m and zero velocity.
@@ -227,13 +290,32 @@ $[\|u-u_h\|_2^2+\|(v-v_h)/\max\omega_{h,n}\|_2^2]^{1/2}/\|u(0)\|_2$.
 The final two temporal orders are 3.957 and 3.998. The coarse first pair is outside
 the asymptotic regime. This check isolates the time method; the manufactured
 test and uniform continuum formula separately establish equation correctness.
-\begin{figure}[H]\centering\includegraphics[width=\linewidth]{figures/convergence.pdf}
-\caption{Independent spatial and temporal refinement studies. Dashed guides have
-slopes 2 and 4, respectively.}\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{convergence.pdf}
+    \caption{Independent spatial and temporal refinement studies. Dashed guides have slopes 2 and 4, respectively.}
+    \label{fig:placeholder}
+\end{figure}
 
 \subsection{Resolution for the questions of interest}
 The most reinforced case at $\xi=0.35$ is checked on $N=80,160,320,640$.
-\input{resolution_table.tex}
+
+\begin{table}[H]
+\centering
+\caption{Spatial resolution in the reinforced case.}
+\begin{tabular}{cccc}
+\hline
+$N$ & $f_1$ (Hz) & $f_8$ (Hz) & Mode-8 patch shift (\%)\\
+\hline
+80 & 287.83131 & 2304.56482 & 0.287708\\
+160 & 287.84518 & 2311.76094 & 0.289432\\
+320 & 287.84865 & 2313.56215 & 0.289864\\
+640 & 287.84952 & 2314.01259 & 0.289972\\
+\hline
+\end{tabular}
+\end{table}
+
 The first eight frequencies at $N=160$ differ from $N=640$ by at most 0.0974\%.
 More relevant to small shifts, the eighth-mode patch-induced increase changes
 from 0.289432\% to 0.289972\%, only 0.000541 percentage points.
@@ -250,15 +332,20 @@ $\sqrt{\sum_{k,n}(a_{n,\mathrm{fine}}^k-a_{n,\mathrm{coarse}}^k)^2/
 where $a_n$ is a mode's displacement coefficient. The maximum relative energy
 change is $7.99\times10^{-6}$; this is a discretization effect in an undamped model.
 
-\section{Results and interpretation}
+\section{Results and Discussion}
 \subsection{Uniform bending: modes, stiffness, and fret length}
 Figure~\ref{fig:uniform} compares numerical frequencies on the same grid in the
 stiff and ideal cases. This common-grid ratio suppresses the leading common
 dispersion error; comparing a numerical stiff frequency directly against an exact
 ideal one can obscure a very small stiffness-induced shift.
-\begin{figure}[H]\centering\includegraphics[width=.85\linewidth]{figures/uniform_stiffness.pdf}
-\caption{Open-string frequency increases relative to the numerical ideal-string
-frequencies on the same $N=160$ grid.}\label{fig:uniform}\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{uniform_stiffness.pdf}
+    \caption{Open-string frequency increases relative to the numerical ideal-string frequencies on the same $N$ = 160 grid.}
+    \label{fig:uniform}
+\end{figure}
+
 For $B_0=8\times10^{-4}$ N m$^2$, the increase grows from 0.01335\% in mode 1
 to 0.84895\% in mode 8. The exact increases are 0.01335\% and 0.85069\%,
 respectively. The same mode-8 numerical increase is 1.50771\% at fret 5 and
@@ -272,9 +359,16 @@ The stiff spectrum also becomes inharmonic:
 $f_n/(nf_1)=\sqrt{(1+\beta n^2\pi^2)/(1+\beta\pi^2)}>1$ for $n>1$.
 
 \subsection{Localized stiffness: location matters}
-\begin{figure}[H]\centering\includegraphics[width=.85\linewidth]{figures/localized_stiffness.pdf}
-\caption{Frequency shifts from the uniform stiff baseline for $\alpha=7$.
-The peak stiffness is $8B_0$; width is $0.08L$.}\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{localized_stiffness.pdf}
+    \caption{Frequency shifts from the uniform stiff baseline for $\alpha$ = 7. The peak stiffness is 8$B_0$, with its width being 0.08$L$.}
+    \label{fig:placeholder}
+\end{figure}
+
+
 At $\alpha=7$, moving the patch center from $0.2L$ to $0.5L$ increases the
 mode-1 shift from 0.00340\% to 0.00879\%, but reduces the mode-2 shift from
 0.02775\% to 0.00739\%. Thus reinforcement chosen to alter the first mode does
@@ -299,14 +393,21 @@ the computed frequencies. Mirrored patch locations give the same spectrum to
 numerical precision, as expected by reflecting the coordinate $x$ to $L-x$.
 
 \subsection{Time-domain response and frequency extraction}
-\begin{figure}[H]\centering\includegraphics[width=\linewidth]{figures/transient.pdf}
-\caption{Release of the rounded pluck for the reinforced case $\alpha=7$,
-$\xi=0.35$. The sensor is the grid node nearest $0.37L$. Energy drift remains small.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{transient.pdf}
+    \caption{Release of the rounded pluck for the reinforced case $\alpha$ = 7, $\xi$ = 0.35. The sensor is the grid node nearest 0.37$L$. Energy drift remains small.}
+    \label{fig:transient}
 \end{figure}
-\begin{figure}[H]\centering\includegraphics[width=.85\linewidth]{figures/spectrum.pdf}
-\caption{Direct FFT of the same sensor trace after removing its mean. Vertical lines are the first
-eight numerical eigenfrequencies. Spectral amplitudes depend on initial excitation
-and sensor location; weak peaks do not imply absent eigenmodes.}\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{spectrum.pdf}
+    \caption{Direct FFT of the same sensor trace after removing its mean. Vertical lines represent the first eight numerical eigenfrequencies. Spectral amplitudes depend on initial excitation and sensor location. Weak peaks do not imply absent eigenmodes.}
+    \label{fig:spectrum}
+\end{figure}
+
 The 0.08-s record has bin spacing approximately 12.5 Hz, which is inadequate
 to resolve sub-Hz changes in low modes. We therefore do not use raw FFT-bin maxima
 to quantify the small shifts. Instead, use a change of basis to separate the
@@ -329,26 +430,46 @@ $\widehat s_j=\sum_{k=0}^{M-1}(s_k-\bar s)\exp(-2\pi i jk/M)$ at
 $f_j=j/(M\Delta t)$ and plots its magnitude divided by its maximum.
 The finite record does not generally contain an integer number of oscillations,
 so its periodic extension has an endpoint mismatch and spreads peaks across bins.
-\input{transient_table.tex}
 
-\section{Conclusions and limitations}
+\begin{table}[H]
+\centering
+\caption{Frequencies extracted from the marched reinforced transient.}
+\begin{tabular}{cccc}
+\hline
+Mode & Algebraic (Hz) & Transient (Hz) & Relative difference\\
+\hline
+1 & 287.84518 & 287.84518 & 3.72 $\times\ 10^{-11}$\\
+2 & 575.80686 & 575.80686 & 6.15 $\times\ 10^{-10}$\\
+3 & 863.84471 & 863.84471 & 2.21 $\times\ 10^{-9}$\\
+4 & 1152.54306 & 1152.54305 & 8.34 $\times\ 10^{-9}$\\
+5 & 1441.38047 & 1441.38045 & 1.66 $\times\ 10^{-8}$\\
+6 & 1730.81835 & 1730.81830 & 3.38 $\times\ 10^{-8}$\\
+7 & 2020.94854 & 2020.94841 & 6.52 $\times\ 10^{-8}$\\
+8 & 2311.76094 & 2311.76067 & 1.16 $\times\ 10^{-7}$\\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Conclusions and Limitations}
 The calculations answer both questions: bending raises high-mode frequencies more
-than low-mode frequencies, and a localized stiff region must be placed with the
-target mode's curvature in mind. Short lengths amplify the relative effect.
+than low-mode frequencies, and a localized stiff region must be placed with the target mode's curvature in mind. Short lengths amplify the relative effect.
 The course method-of-lines framework gives a transparent implementation with
 verified spatial and temporal orders, provided the bending stability restriction
-and the extra boundary conditions are included.
-The study neglects damping, variable mass, contact compliance at frets, axial
-motion, and nonlinear stretching. It supports relative stiffness trends in this
-idealized model, not quantitative instrument tuning or aerospace qualification.
-Further work could couple mass changes to reinforcement and test realistic supports.
+and the extra boundary conditions are included. The observed spatial and temporal convergence orders were 2.003 and 3.998, respectively, closely matching the theoretical orders of the numerical methods. At the largest uniform bending stiffness, reducing the vibrating length by half 
+increased the eighth-mode frequency shift from 0.84895\% to 3.35397\%. The study neglects damping, variable mass, contact compliance at frets, axial motion, and nonlinear stretching. It supports relative stiffness trends in this idealized model, not quantitative instrument tuning or aerospace qualification. Further work could couple mass changes to reinforcement and test realistic supports.
 
-\section{Contributions and acknowledgments}
-\textbf{Team information required before submission.} Group member names, actual
-roles, and meaningful percentage contributions have not been supplied. These must
-be provided by the team and must total 100\%; each member must describe a technical
-contribution to the premise, method, implementation, or results. No authorship or
-contribution percentages are inferred here.
+\section{Contributions and Acknowledgments}
+
+We split the project into two main areas: coding and writing/derivations. We decided that coding took up 60\% of the overall workload, while writing and mathematical derivations took up 40\%. 
+
+Akon and LiChen were responsible for the  writing and derivations, with the work divided as follows: 
+LiChen: Mathematical Model, Governing Equations, Numerical Methods, and Results - 20\% of total work. 
+Akon: Abstract, Nomenclature, Introduction, Implementation Verification, Results, and Conclusions. - 20\% of total work. 
+
+Daniel and Winston were responsible for the coding and numerical implementation. 
+Daniel developed the ideal guitar-string model using the Method of Lines and fourth-order Runge--Kutta (RK4) time integration. He implemented the initial displacement conditions, simulated the string vibration, generated displacement plots, and used Fast Fourier Transform (FFT) to extract and compare the natural frequencies. Daniel contributed 25\% of the total work.
+
+Winston developed the bending-stiffness model and worked on its numerical implementation and comparison with the ideal-string model. His work included investigating the effects of bending stiffness on the natural frequencies, performing numerical verification and refinement studies, and generating figures for the comparison of both models. Winston contributed 35\% of the total work.
 
 The supplied notebook already contained parameters, a triangular initial pluck,
 the ideal-string finite-difference operator, hand-written RK4, a time simulation,
@@ -361,19 +482,16 @@ and finalize the contribution statement before submission.
 
 \clearpage
 \section{Reproducibility}
-Full code, executed notebook, tables, figures, and LaTeX source:
-\href{https://github.com/winstonchong9573/AE370GroupProject2}{AE370GroupProject2 on GitHub}.
-From the repository root, run:
-\begin{verbatim}
-python -m pip install -r requirements.txt
-python run_studies.py
-python build_report_tables.py
-python -m unittest discover -s tests -v
-\end{verbatim}
-The study script regenerates every result CSV/JSON and figure and checks convergence
-and transient tolerances. Compile the report by running
-\texttt{tectonic main.tex} from the report directory. The notebook imports the same
-solver and study functions so that implementation and report do not diverge.
+The complete numerical implementation, input parameters, 
+verification studies, and parameter sweeps are available 
+in the following GitHub repository:
+
+\begin{center}
+    \url{https://github.com/winstonchong9573/AE370GroupProject2.git}
+\end{center}
+
+The repository contains the numerical solver, verification tests, and scripts required to reproduce the numerical results and generate the figures and tables presented in this report. Instructions for executing the code are provided in the repository's README file. All figures and tables are included directly in the 
+submitted report for reference.
 
 \begin{thebibliography}{9}
 \bibitem{plan} Supplied group planning document, \emph{Vibrations of a guitar string},
